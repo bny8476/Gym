@@ -1,0 +1,30 @@
+name: Gym Backend Keep Alive
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    - cron: '2,12,22,32,42,52 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: gym-keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ping backend and DB
+        run: |
+          URL="https://gym-fo9m.onrender.com/api/health"
+          for i in 1 2 3 4 5; do
+            resp=$(curl -s --max-time 90 -w "\nHTTP:%{http_code}" "$URL" || true)
+            echo "Attempt $i: $(echo "$resp" | tail -1)"
+            if echo "$resp" | grep -q "HTTP:200" && echo "$resp" | grep -q "CONNECTED_OK"; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Backend or database not healthy"
+          exit 1
